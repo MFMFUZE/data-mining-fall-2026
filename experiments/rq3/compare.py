@@ -74,7 +74,7 @@ class TrainFittedDiscretizer(BaseEstimator, TransformerMixin):
         return result
 
 
-def make_pipeline(x, model, discretization_method=None):
+def make_pipeline(x, model, discretization_method=None, n_bins=3):
     nums = x.select_dtypes(include='number').columns.tolist()
     cats = [c for c in x.columns if c not in nums]
     preprocessor = ColumnTransformer([
@@ -85,7 +85,7 @@ def make_pipeline(x, model, discretization_method=None):
     ], sparse_threshold=1.0)
     steps = []
     if discretization_method is not None:
-        steps.append(('discretize', TrainFittedDiscretizer(method=discretization_method)))
+        steps.append(('discretize', TrainFittedDiscretizer(method=discretization_method, n_bins=n_bins)))
     steps.extend([('preprocess', preprocessor), ('model', model)])
     return Pipeline(steps)
 

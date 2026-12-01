@@ -25,3 +25,6 @@ Part1_distribution_appendix.pdf
 figure_manifest.json
 figures/
 datasets/
+
+# Generated full Part 2 outputs
+results/part2/
