@@ -100,3 +100,7 @@ The source file contains **32,527 rows**; **2,408** rows include missing values.
 - [Part 1 supporting package (ZIP)](https://drive.google.com/file/d/1IqebNVq9-CnOsyG1iboDPxOoTE1KnWxL/view): 15 PNG comparisons, 3 generated discretized CSVs, the original teammate's discretization script, the figure-generation script, a verification manifest, and hyperparameter grid.
 
 Generated data files and graphics stay outside Git and are excluded from version control. The existing Part 1 Google Doc has been updated with the accurate counts and links.
+
+## Deliverable 2
+
+See [PART2_README.md](PART2_README.md) for the RQ2 10-variant comparison, the three RQ1 validation strategies, and the final five-classifier RQ3 runner. The Canvas code submission must be a **directory (not a ZIP)**.

@@ -1,0 +1,9 @@
+{
+  "selection_strategy": "REPLACE_WITH_holdout_OR_repeated_holdout_OR_three_fold_cv",
+  "representation": {"method": null, "bins": null},
+  "selected_parameters": {
+    "decision_tree": {},
+    "knn": {},
+    "random_forest": {}
+  }
+}
