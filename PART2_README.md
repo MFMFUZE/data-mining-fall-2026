@@ -1,10 +1,10 @@
-# Deliverable 2 — Runbook (CAP 5771, Fall 2026)
+# Deliverable 2 — Reproducibility Runbook (CAP 5771, Fall 2026)
 
-This project continues the group's Part 1 code and data cleaning. The three researchers own the results and their interpretation. The scripts automate data preparation, table generation, and plotting; they **do not** write scientific conclusions.
+This runbook describes the **current submission package**, not a proposed future experiment. It documents commands, inputs, available results and outstanding reproducibility limitations. Team-authored analysis and interpretation are in the [group report](https://docs.google.com/document/d/1Vu4EA3jQ-uCuMI-zkmookbP7Sr8KUZKKxVM3mdD3HPk/edit).
 
-## Data setup
+## Setup and data split
 
-Place the provided Adult Income file at `data/adult.data` (this is included only in the **Canvas working copy**, not in the public GitHub repository). Run commands from the directory containing this README.
+Run all commands from the extracted project directory, where `requirements.txt` and `data/adult.data` are located:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -12,54 +12,66 @@ python -m pytest -q
 python -m src.dataset_summary --data data/adult.data --out results/part2/dataset
 ```
 
-The current supplied file has 32,527 raw rows, 2,408 rows with missing entries, 23 duplicates after dropping the missing rows, and 30,096 clean rows. The group's Part 1 split reserves the **last 4,514 clean rows** for test without an additional shuffle, leaving **25,582 development rows**.
+For the supplied source file, processing drops 2,408 rows with missing values and 23 remaining duplicate rows, leaving **30,096** cleaned records. The first **25,582** are used for development; the **last 4,514**, without further shuffling, form the reserved test set. The test set is not used in preprocessing fitting or hyperparameter training. Data and class-summary CSV/JSON files are under `results/part2/dataset/`.
 
-## RQ2 — The required 10 dataset comparisons
+## RQ2 — Ten feature representations
 
 ```bash
 python -m experiments.rq2.run_part2 --data data/adult.data --out results/part2/rq2
 ```
 
-Outputs include `rq2_results.csv` (10 rows, training/test F1 for default Decision Tree and k-NN), `rq2_bin_ranges.csv`, `rq2_results_table.md` with the top scores bold, and `rq2_f1_comparison.png`. The F1 is the positive (`>50K`) class F1. All discretization cut points are fitted on the development portion only. Do not interpret the scores automatically; the team should decide what to conclude.
+The runner compares original features and equal-width, equal-depth and 1D k-means discretization at **3, 5 and 8 bins** using default Decision Tree and k-NN settings. Existing outputs:
 
-The project handout explicitly requests the **test** F1 for all 10 configurations. As a result, selecting a representation from those test numbers would reuse the test set and risk overstating final generalization performance. Keep this distinction clear in the team's own interpretation.
+- `results/part2/rq2/rq2_results.csv` — 10 rows, train/test F1 for both models.
+- `results/part2/rq2/rq2_bin_ranges.csv` — per-feature bin boundaries/ranges.
+- `results/part2/rq2/rq2_results_table.md` — formatted score table.
+- `results/part2/rq2/rq2_f1_comparison.png` — comparison figure.
 
-## RQ1 — Model selection, after the team chooses its RQ2 representation
+Kenneth's RQ2 work selected **k-means, 8 bins** for the RQ1/RQ3 continuation. Since the assignment asks for test F1 across all 10 representations, using these same test scores for representation selection may make the final reported performance optimistic. The report should make that limitation clear.
 
-The valid hyperparameter grids contain 27 Decision Tree, 36 k-NN, and 27 Random Forest configurations. Each strategy uses F1 for the `>50K` class for consistency with the Deliverable 2 reporting. Replace `original` in the following commands with `equal_width`, `equal_depth`, or `kmeans` and supply `--bins 3`, `--bins 5`, or `--bins 8` if the team selects discretization.
+## RQ1 — Holdout, repeated holdout and 3-fold CV
 
-```bash
-python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy holdout --representation original
-python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy repeated_holdout --representation original
-python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy three_fold_cv --representation original
-```
-
-Each command writes one CSV and formatted Markdown table per classifier containing the candidate ID, hyperparameters, training/validation/test F1, and the highest **validation** F1. It also writes `rq1_<strategy>_selection.json` containing settings that can be passed straight to RQ3. Fixed holdout uses an 80/20 development split with seed 0; repeated holdout uses seeds 0, 1, 2; 3-fold CV uses three stratified folds. Each model is trained separately in every fold. With the 90-configuration grid, these are compute-intensive full runs.
-
-Validation F1, not training or test F1, determines each strategy's selected configuration. The assignment requests test F1 for every candidate, but that is another case of repeated test-set use worth discussing.
-
-## RQ3 — Your five-model comparison, after RQ1 selections
-
-Choose **one** completed RQ1 selection file after the team decides which strategy to use:
+All three strategies use the team's **k-means, 8-bin** representation and the 90-configuration search grid (27 Decision Tree, 36 k-NN, 27 Random Forest). From the project root:
 
 ```bash
-python -m experiments.rq3.run_part2 --data data/adult.data --selection results/part2/rq1/rq1_holdout_selection.json --out results/part2/rq3
+python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy holdout --representation kmeans --bins 8
+python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy repeated_holdout --representation kmeans --bins 8
+python -m experiments.rq1.run_part2 --data data/adult.data --out results/part2/rq1 --strategy three_fold_cv --representation kmeans --bins 8
 ```
 
-RQ3 refits the selected Decision Tree, k-NN, and Random Forest on **all development rows**, and compares them with majority-class and random-prediction baselines. Outputs:
+Each completed strategy generates per-model CSV and Markdown tables (`rq1_<strategy>_<model>.csv` / `.md`) plus `rq1_<strategy>_selection.json`. Holdout uses an 80/20 development split (seed 0); repeated holdout uses three splits (seeds 0, 1, 2); and 3-fold CV uses three stratified folds. The selection score is positive-class (`>50K`) **validation F1**.
 
-- `rq3_five_model_comparison.csv`: test accuracy, precision, recall, binary F1, ROC-AUC, fit+test-prediction runtime, training accuracy, and serialized model size
-- `rq3_accuracy_comparison.png`: the required training-vs-test accuracy figure
-- `rq3_roc_curves.png`: ROC curves for all five methods
-- `rq3_complexity.json`: model-specific complexity measurements
-- `rq3_comparison_table.md`: formatted comparison table with best values bold
+**Evidence limitation:** Annette's 90-combination tables and the selected settings are recorded in the group Google Doc, but the original machine-readable full RQ1 result files are **not present in this ZIP**. These full-grid commands can be time-consuming. A future rerun is not equivalent to claiming the existing tables were independently reproduced or verified. For RQ3 reproduction, use the explicitly recorded and selected configuration below; do not require rerunning RQ1 first.
 
-**Do not use an RQ1 smoke-selection file as a final result.** Smoke mode exists only to test code. `configs/team_selection_TEMPLATE.json` is a template, not a real selection.
+## RQ3 — Confirmed final 3-fold CV comparison
 
-## Required report components
+The selected strategy is **three-fold cross-validation**. Annette's RQ1 Table 4 yields these final settings on Kenneth's k-means 8-bin representation:
 
-The group should write its own final explanations: contribution statement, detailed AI-use statement, dataset characteristics and preprocessing; RQ2's bin ranges/table and comparison; RQ1's three strategy tables and discussion; and RQ3's five-model metrics, training/test figure, under/overfitting discussion, baseline comparison, metrics discussion and chosen model rationale. Every table/figure needs a title/caption, labeled axes when appropriate, and highlighted top values.
+| Model | Selected settings |
+|---|---|
+| Decision Tree | depth 10, all split features, entropy |
+| k-NN | 25 neighbors, Euclidean distance, inverse-square distance weights |
+| Random Forest | 300 trees, depth 20, square-root feature sampling |
 
-## Canvas submission
+Run the **full evaluation**, not the technical smoke-test harness:
 
-The handout requires a **directory, not a ZIP**, uploaded to the team's Canvas group homepage. Keep `README.md`, `PART2_README.md`, `requirements.txt`, `data/`, `src/`, `experiments/`, and `results/` together. The downloadable ZIP is only for transferring the folder: **extract it before uploading the directory to Canvas**. Do not commit the provided dataset or generated large result files to the public GitHub repository.
+```bash
+python -m experiments.rq3.run_part2 --data data/adult.data --selection configs/rq3_threefold_final.json --out results/part2/rq3
+```
+
+This refits the three learned classifiers on all **25,582** development rows and evaluates them, plus majority and random baselines, on **4,514** reserved test rows. The existing `results/part2/rq3/` directory contains:
+
+- `rq3_five_model_comparison.csv` — test accuracy, positive-class precision/recall/F1, ROC-AUC, training accuracy, fit time, prediction time, total runtime and serialized pipeline bytes.
+- `rq3_accuracy_comparison.png` — training-vs-test accuracy.
+- `rq3_roc_curves.png` — ROC curves.
+- `rq3_metrics_table.png` — formatted metrics table image.
+- `rq3_complexity.json` — model sizes, structural measures.
+- `rq3_run_metadata.json` — selected representation/strategy and record counts.
+
+The file `configs/rq3_threefold_final.json` is the agreed configuration; `configs/team_selection_TEMPLATE.json`, `experiments/rq3/smoke_config.json` and the earlier `configs/rq3_threefold_provisional.json` (when present) are **not** the final selection. All reported full results must be distinguished from smoke checks. Timing depends on hardware and includes distinct fit and prediction timings; Random Forest uses four CPU workers.
+
+## Report and final submission
+
+The [Google Doc report](https://docs.google.com/document/d/1Vu4EA3jQ-uCuMI-zkmookbP7Sr8KUZKKxVM3mdD3HPk/edit) includes the RQ2 discretization evidence, RQ1 tables, RQ3 five-model metrics and figures, answers to RQ3 questions (c)–(f), and overall discussion. The team must independently verify and approve scientific interpretations and disclose code assistance in accordance with the course's AI policy; the scripts themselves do not author conclusions.
+
+The [project Drive folder](https://drive.google.com/drive/folders/1iqnPIN3G5rgCF1yLnxTMtcvWTn0cGRX9) holds the current PDF report and the submission ZIP. **The professor requests an extracted directory on Canvas, not the ZIP by itself.** Keep `README.md`, `PART2_README.md`, `requirements.txt`, `data/`, `configs/`, `src/`, `experiments/` and `results/` together when uploading.
