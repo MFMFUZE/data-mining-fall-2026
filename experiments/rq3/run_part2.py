@@ -81,6 +81,12 @@ def run(data_file, config_file, output_directory, smoke=False):
                       for name,params in chosen.items()})
     results=[]; details={}; roc_data=[]
     for name,model in estimators.items():
+        if name == 'decision_tree':
+            # A fixed seed improves reproducibility; this is not a tuned grid parameter.
+            model.named_steps['model'].set_params(random_state=42)
+        elif name == 'random_forest':
+            # A fixed seed and four CPU workers; worker count affects timing.
+            model.named_steps['model'].set_params(n_jobs=4, random_state=42)
         t0=time.perf_counter(); model.fit(x_train,y_train); fit_seconds=time.perf_counter()-t0
         t0=time.perf_counter(); test_pred=model.predict(x_test); test_seconds=time.perf_counter()-t0
         train_pred=model.predict(x_train)

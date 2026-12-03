@@ -1,0 +1,9 @@
+{
+  "selection_strategy": "three_fold_cv",
+  "representation": {"method": "kmeans", "bins": 8},
+  "selected_parameters": {
+    "decision_tree": {"max_depth": 10, "max_features": null, "criterion": "entropy"},
+    "knn": {"n_neighbors": 25, "metric": "euclidean", "weights": "inverse_square_weights"},
+    "random_forest": {"n_estimators": 300, "max_depth": 20, "max_features": "sqrt"}
+  }
+}
