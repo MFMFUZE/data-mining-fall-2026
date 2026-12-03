@@ -60,7 +60,7 @@ RQ3 now uses `src.project_split.development_and_holdout` to match the uploaded R
 
 Do not treat smoke-test metrics or configurations as final experiment findings. Coordinate the final hyperparameters and development-validation strategy with RQ1.
 
-## RQ3 preliminary 3-fold CV comparison (December 2026)
+## Earlier RQ3 provisional run (December 2026)
 
 Kenneth's RQ2 section selects 1D k-means with 8 bins. Annette's RQ1 Table 4 supplies the 3-fold CV configuration for each classifier. The reproducible candidate configuration is `configs/rq3_threefold_provisional.json`; this is **provisional until the team confirms which validation strategy to carry into RQ3**.
 
@@ -71,3 +71,18 @@ python -m experiments.rq3.run_part2 --data data/adult.data --selection configs/r
 ```
 
 Produces a five-method test metrics CSV, a train-vs-test accuracy PNG, a ROC curve PNG, a model complexity JSON, and a comparison table in Markdown. The code uses fixed seeds for stochastic classifiers. Random Forest uses four CPU workers; measured runtimes depend on hardware. The team must verify the implementation/results and write its own interpretation. No raw dataset or experiment outputs are committed to GitHub.
+
+## Confirmed RQ3 validation strategy — 3-fold CV
+
+The team has selected **three-fold cross-validation** as the RQ1 strategy to carry into the final RQ3 comparison. The selections match Annette's RQ1 Table 4, using Kenneth's selected RQ2 representation (**1D k-means, 8 bins**). For a named final configuration, use `configs/rq3_threefold_final.json` rather than the earlier provisional file. The model parameters and feature representation are unchanged, so the previously generated full RQ3 measurements remain applicable.
+
+```bash
+python -m experiments.rq3.run_part2 \
+  --data data/adult.data \
+  --selection configs/rq3_threefold_final.json \
+  --out results/part2/rq3
+```
+
+The full five-model measurements, table, train-versus-test accuracy chart, ROC chart, complexity evidence, and reproduction code are in the [RQ3 final 3-fold CV review package](https://drive.google.com/file/d/11TDeUJgoKZm4ruZHhAVoWiBtej-OAwLv/view).
+
+The group Google Doc now contains the measured RQ3 figures and table. Responses to the interpretive questions (c)–(f) remain for the student to write and justify. This update changes only RQ3 documentation and a new configuration file; RQ1 and RQ2 files are untouched.
