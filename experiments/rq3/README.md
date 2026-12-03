@@ -59,3 +59,15 @@ RQ3 now uses `src.project_split.development_and_holdout` to match the uploaded R
 `experiments/rq3/smoke_config.json` has an optional `discretization_method` field. Leave it `null` to compare original numeric features, or set it to `equal_width`, `equal_depth`, or `kmeans` for the corresponding RQ2 three-bin representation. In each case, bin cut points are fitted inside the training-only pipeline to avoid validation leakage.
 
 Do not treat smoke-test metrics or configurations as final experiment findings. Coordinate the final hyperparameters and development-validation strategy with RQ1.
+
+## RQ3 preliminary 3-fold CV comparison (December 2026)
+
+Kenneth's RQ2 section selects 1D k-means with 8 bins. Annette's RQ1 Table 4 supplies the 3-fold CV configuration for each classifier. The reproducible candidate configuration is `configs/rq3_threefold_provisional.json`; this is **provisional until the team confirms which validation strategy to carry into RQ3**.
+
+Run from the repository root with the instructor's Adult data in `data/adult.data`:
+
+```bash
+python -m experiments.rq3.run_part2 --data data/adult.data --selection configs/rq3_threefold_provisional.json --out results/part2/rq3
+```
+
+Produces a five-method test metrics CSV, a train-vs-test accuracy PNG, a ROC curve PNG, a model complexity JSON, and a comparison table in Markdown. The code uses fixed seeds for stochastic classifiers. Random Forest uses four CPU workers; measured runtimes depend on hardware. The team must verify the implementation/results and write its own interpretation. No raw dataset or experiment outputs are committed to GitHub.
